@@ -1,0 +1,29 @@
+# --- API Framework & Servidor ---
+fastapi
+uvicorn[standard]
+python-multipart
+httpx
+websockets
+
+# --- Base de Datos & Caché ---
+redis>=4.2.0
+qdrant-client
+
+# --- Procesamiento de Imágenes e IA ---
+numpy
+insightface
+onnxruntime
+# IMPORTANTE: Usamos 'headless' para servidor/Docker. 
+# Es más ligero y evita el error "libGL.so not found".
+opencv-python-headless
+Pillow
+
+python-dotenv
+loadenv
+
+# --- Interfaz Gráfica (Solo necesario si corres la GUI, no necesario para el servidor) ---
+customtkinter
+packaging
+
+fastembed 
+pydantic

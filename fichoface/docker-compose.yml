@@ -1,0 +1,112 @@
+# Defino los servicios que necesito levantar para que mi aplicación funcione correctamente.
+version: '3.8'
+
+services:
+  # 1. BASE DE DATOS VECTORIAL
+  qdrant_db:
+    image: qdrant/qdrant:latest
+    container_name: club_qdrant_db
+    ports:
+      - "6333:6333"
+    # Con esto persistimos los datos en disco
+    volumes:
+      - ./data/qdrant_data:/qdrant/storage
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  
+  # 2. BROKER DE MENSAJES (REDIS)
+  redis_broker:
+    image: redis:alpine
+    container_name: club_redis
+    ports:
+      - "6379:6379"
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # 3. API DE VIDEO
+  api_video:
+    build: .
+    container_name: api_video
+    # IMPORTANTE: Entramos a la subcarpeta donde está el código
+    working_dir: /code
+    # Comando para iniciar uvicorn
+    command: uvicorn app.api.video:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis_broker
+      - qdrant_db
+    environment:
+      - REDIS_HOST=redis_broker
+      - QDRANT_HOST=club_qdrant_db
+      - URL_SISTEMA_CLUB=http://localhost:5000
+      - API_KEY_SISTEMA_CLUB=changeme
+
+    restart: always
+    volumes:
+      - .:/code
+      - ./data/fotos_socios:/code/data/fotos_socios # Carpeta compartida
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    devices:
+      - "/dev/video0:/dev/video0" # En producción se cambiaría por la URL RTSP de la cámara IP
+    privileged: true # Necesario para acceder a dispositivos de video USB
+
+  # 4. API DE GESTIÓN DE PERSONAS
+  api_crud_personas:
+      build: .
+      container_name: api_crud_personas
+      working_dir: /code
+      # Ejecuta el archivo api.py donde pusimos el CRUD y el Webhook
+      # NOTA: Usamos el puerto 8001 para no chocar con el video
+      command: uvicorn app.api.personas:app --host 0.0.0.0 --port 8001 --reload
+      ports:
+        - "8001:8001"
+      depends_on:
+        - redis_broker
+        - qdrant_db
+      environment:
+        - REDIS_HOST=redis_broker
+        - QDRANT_HOST=club_qdrant_db
+        - API_KEY_PROPIA=changeme
+      restart: always
+      volumes:
+        - .:/code
+      extra_hosts:
+      - "host.docker.internal:host-gateway"
+ 
+  # 5. CÁMARAS (Script de Reconocimiento Facial)
+  #ESTO SÓLO SE PONE EN PRODUCCIÓN CUANDO CONECTEMOS LAS CÁMARAS IP, NO FUNCIONA CON LA WEBCAM)
+ 
+ 
+  # --- CÁMARA 1: ENTRADA PRINCIPAL ---
+  # camara_entrada:
+  #   build: .
+  #   container_name: camara_entrada
+  #   working_dir: /app/fichoface
+  #   command: python reconocimiento_facial.py
+  #   restart: always
+  #   # ... depends_on, etc ...
+  #   environment:
+  #     - REDIS_HOST=redis_broker
+  #     - QDRANT_HOST=club_qdrant_db
+  #     # CONFIGURACIÓN ÚNICA PARA ESTA CÁMARA
+  #     - CAM_ID=entrada_principal
+  #     - RTSP_URL=0
+
+  # # --- CÁMARA 2: PILETA / QUINCHO --- Ej si tengo varias cámaras, solo le cambio el environment (la url rtsp y el id)
+  # camara_pileta:
+  #   build: .
+  #   container_name: rec_pileta
+  #   working_dir: /app/fichoface
+  #   command: python reconocimiento_facial.py
+  #   restart: always
+  #   # ... depends_on, etc ...
+  #   environment:
+  #     - REDIS_HOST=redis_broker
+  #     - QDRANT_HOST=club_qdrant_db
+  #     # CONFIGURACIÓN ÚNICA PARA ESTA CÁMARA
+  #     - CAM_ID=pileta_quincho
+  #     - RTSP_URL=rtsp://usuario:clave@IP_CAMARA:554/stream1

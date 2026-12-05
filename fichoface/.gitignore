@@ -1,0 +1,38 @@
+# --- PYTHON & SISTEMA (Basura automática) ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+venv/
+.venv/
+env/
+
+.vscode/
+.idea/
+*.swp
+
+.env
+
+# --- BASE DE DATOS & VOLUMENES DOCKER ---
+data/
+qdrant_storage/
+qdrant_data/
+
+# --- ARCHIVOS DE EJECUCIÓN & LOGS ---
+*.log
+log_asistencia.csv
+*.xlsx
+*.pdf
+
+# --- IMÁGENES & MEDIA ---
+fotos_empleados/
+uploads/
+temp_images/
+
+requirements_.txt
+migrations/
